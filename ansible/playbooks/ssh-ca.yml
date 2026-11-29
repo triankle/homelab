@@ -1,0 +1,30 @@
+---
+- name: Faire confiance a la CA SSH
+  hosts: homelab
+  become: true
+  tasks:
+    - name: Deposer la cle publique de la CA
+      ansible.builtin.copy:
+        src: files/ca_user_key.pub
+        dest: /etc/ssh/ca_user_key.pub
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Recharger ssh
+
+    - name: Activer TrustedUserCAKeys
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-ssh-ca.conf
+        content: |
+          TrustedUserCAKeys /etc/ssh/ca_user_key.pub
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Recharger ssh
+
+  handlers:
+    - name: Recharger ssh
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

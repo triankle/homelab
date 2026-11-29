@@ -1,0 +1,37 @@
+---
+- name: Pare-feu du homelab
+  hosts: homelab
+  become: true
+
+  vars:
+    lan_cidr: 192.168.1.0/24
+
+  tasks:
+    - name: Autoriser SSH depuis le reseau local
+      community.general.ufw:
+        rule: allow
+        src: "{{ lan_cidr }}"
+        port: "22"
+        proto: tcp
+
+    - name: Autoriser SSH via l'interface Tailscale
+      community.general.ufw:
+        rule: allow
+        interface: tailscale0
+        direction: in
+        port: "22"
+        proto: tcp
+
+    - name: Refuser tout le trafic entrant par defaut
+      community.general.ufw:
+        default: deny
+        direction: incoming
+
+    - name: Autoriser tout le trafic sortant par defaut
+      community.general.ufw:
+        default: allow
+        direction: outgoing
+
+    - name: Activer le pare-feu
+      community.general.ufw:
+        state: enabled
